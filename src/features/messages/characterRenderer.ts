@@ -3,6 +3,7 @@ import settingsStore from '@/features/stores/settings'
 import { Talk } from './messages'
 import { Live2DHandler } from './live2dHandler'
 import { PNGTuberHandler } from '@/features/pngTuber/pngTuberHandler'
+import { getRemoteRenderer } from './remoteRenderer'
 
 export type PlaybackObserver = {
   onPlaybackStart?: () => void
@@ -34,6 +35,12 @@ export interface CharacterRenderer {
  * VRMはビューアにモデルが読み込まれていない場合nullを返す。
  */
 export function getCharacterRenderer(): CharacterRenderer | null {
+  // SRDブリッジ有効時は、ブラウザ内描画ではなく外部描画クライアント（Unity等）へ送る
+  const srdBridgeUrl = process.env.NEXT_PUBLIC_SRD_BRIDGE_URL
+  if (srdBridgeUrl) {
+    return getRemoteRenderer(srdBridgeUrl)
+  }
+
   const ss = settingsStore.getState()
 
   if (ss.modelType === 'live2d') {
