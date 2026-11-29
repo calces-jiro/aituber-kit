@@ -380,6 +380,15 @@ describe('aiModels', () => {
       )
     })
 
+    it('Claude 5.5系(sonnet / haiku)もtemperature非対応と判定される', () => {
+      expect(
+        isTemperatureUnsupportedModel('anthropic', 'claude-sonnet-5-5')
+      ).toBe(true)
+      expect(
+        isTemperatureUnsupportedModel('anthropic', 'claude-haiku-5-5')
+      ).toBe(true)
+    })
+
     it('従来のClaudeモデルはtemperature対応と判定される', () => {
       expect(
         isTemperatureUnsupportedModel('anthropic', 'claude-sonnet-4-6')
