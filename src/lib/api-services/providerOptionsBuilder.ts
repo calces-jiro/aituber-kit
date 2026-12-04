@@ -14,6 +14,14 @@ export function buildReasoningProviderOptions(
   reasoningTokenBudget: number,
   customModel: boolean = false
 ): Record<string, Record<string, unknown>> | undefined {
+  // Claude 5系は推論モードOFFでもeffortを送る。
+  // 何も送らないとadaptive thinkingが既定effortで動き、会話の応答が遅くなるため
+  if (service === 'anthropic' && isClaude5Model(model)) {
+    return {
+      anthropic: buildClaude5Options(reasoningMode, reasoningEffort),
+    }
+  }
+
   if (!reasoningMode) return undefined
 
   switch (service) {
@@ -106,4 +114,30 @@ export function buildReasoningProviderOptions(
     default:
       return undefined
   }
+}
+
+/** Claude 5系(claude-fable-5 / claude-sonnet-5 / claude-sonnet-5-5 / claude-haiku-5-5 等)か */
+export function isClaude5Model(model: string): boolean {
+  return /^claude-[a-z]+-5(?:$|[-.])/.test(model)
+}
+
+const CLAUDE_5_EFFORTS = ['low', 'medium', 'high'] as const
+
+/**
+ * Claude 5系のproviderOptions。
+ * budget_tokensは400になるため送らない。
+ * - 推論モードOFF: effort=low（会話向けに最速）
+ * - 推論モードON : adaptive thinking + 指定effort（非対応値はmediumに丸める）
+ */
+function buildClaude5Options(
+  reasoningMode: boolean,
+  reasoningEffort: string
+): Record<string, unknown> {
+  if (!reasoningMode) return { effort: 'low' }
+  const effort = (CLAUDE_5_EFFORTS as readonly string[]).includes(
+    reasoningEffort
+  )
+    ? reasoningEffort
+    : 'medium'
+  return { thinking: { type: 'adaptive' }, effort }
 }

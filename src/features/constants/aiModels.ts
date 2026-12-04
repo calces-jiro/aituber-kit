@@ -21,7 +21,7 @@ interface ModelInfo {
   reasoningTokenBudget?: boolean
   /**
    * temperatureパラメータ非対応かどうか。
-   * Claude 5系(claude-fable-5, claude-sonnet-5)はtemperatureを指定すると
+   * Claude 5系(claude-fable-5, claude-sonnet-5, claude-sonnet-5-5, claude-haiku-5-5)はtemperatureを指定すると
    * invalid_request_error(`temperature` is deprecated for this model.)になる
    */
   temperatureUnsupported?: boolean
@@ -253,18 +253,29 @@ const modelDefinitions: Record<AIService, ModelInfo[]> = {
     },
   ],
   anthropic: [
+    // Claude 5系: budget_tokensは400になるためtokenBudgetなし。effortで思考量を制御する
     {
       name: 'claude-fable-5',
       multiModal: true,
-      reasoningEfforts: [],
-      reasoningTokenBudget: true,
+      reasoningEfforts: ['low', 'medium', 'high'],
+      temperatureUnsupported: true,
+    },
+    {
+      name: 'claude-sonnet-5-5',
+      multiModal: true,
+      reasoningEfforts: ['low', 'medium', 'high'],
       temperatureUnsupported: true,
     },
     {
       name: 'claude-sonnet-5',
       multiModal: true,
-      reasoningEfforts: [],
-      reasoningTokenBudget: true,
+      reasoningEfforts: ['low', 'medium', 'high'],
+      temperatureUnsupported: true,
+    },
+    {
+      name: 'claude-haiku-5-5',
+      multiModal: true,
+      reasoningEfforts: ['low', 'medium', 'high'],
       temperatureUnsupported: true,
     },
     {

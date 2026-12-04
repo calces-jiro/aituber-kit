@@ -1,4 +1,7 @@
-import { buildReasoningProviderOptions } from '@/lib/api-services/providerOptionsBuilder'
+import {
+  buildReasoningProviderOptions,
+  isClaude5Model,
+} from '@/lib/api-services/providerOptionsBuilder'
 
 describe('buildReasoningProviderOptions', () => {
   it('returns undefined when reasoningMode is false', () => {
@@ -180,6 +183,79 @@ describe('buildReasoningProviderOptions', () => {
           effort: 'medium',
         },
       })
+    })
+  })
+
+  describe('Anthropic Claude 5', () => {
+    it.each([
+      'claude-sonnet-5',
+      'claude-sonnet-5-5',
+      'claude-haiku-5-5',
+      'claude-fable-5',
+    ])(
+      'sends effort=low without thinking when reasoningMode is false (%s)',
+      (model) => {
+        const result = buildReasoningProviderOptions(
+          'anthropic',
+          model,
+          false,
+          'high',
+          8192
+        )
+        expect(result).toEqual({ anthropic: { effort: 'low' } })
+      }
+    )
+
+    it('sends adaptive thinking with effort and never budgetTokens when reasoningMode is true', () => {
+      const result = buildReasoningProviderOptions(
+        'anthropic',
+        'claude-sonnet-5-5',
+        true,
+        'high',
+        8192
+      )
+      expect(result).toEqual({
+        anthropic: { thinking: { type: 'adaptive' }, effort: 'high' },
+      })
+    })
+
+    it('normalizes an unsupported effort to medium', () => {
+      const result = buildReasoningProviderOptions(
+        'anthropic',
+        'claude-haiku-5-5',
+        true,
+        'none',
+        8192
+      )
+      expect(result).toEqual({
+        anthropic: { thinking: { type: 'adaptive' }, effort: 'medium' },
+      })
+    })
+
+    it('keeps legacy behavior for Claude 4.x', () => {
+      expect(
+        buildReasoningProviderOptions(
+          'anthropic',
+          'claude-sonnet-4-5',
+          false,
+          'low',
+          8192
+        )
+      ).toBeUndefined()
+    })
+  })
+
+  describe('isClaude5Model', () => {
+    it.each([
+      ['claude-sonnet-5', true],
+      ['claude-sonnet-5-5', true],
+      ['claude-haiku-5-5', true],
+      ['claude-fable-5', true],
+      ['claude-sonnet-4-5', false],
+      ['claude-opus-4-8', false],
+      ['claude-3-5-haiku-latest', false],
+    ])('%s -> %s', (model, expected) => {
+      expect(isClaude5Model(model)).toBe(expected)
     })
   })
 
