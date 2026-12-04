@@ -1,4 +1,8 @@
-import { getReasoningEfforts } from '@/features/constants/aiModels'
+import {
+  getReasoningEfforts,
+  isClaude5Model,
+  normalizeClaude5Effort,
+} from '@/features/constants/aiModels'
 
 /**
  * 推論モードのproviderOptionsを組み立てるビルダー
@@ -116,28 +120,24 @@ export function buildReasoningProviderOptions(
   }
 }
 
-/** Claude 5系(claude-fable-5 / claude-sonnet-5 / claude-sonnet-5-5 / claude-haiku-5-5 等)か */
-export function isClaude5Model(model: string): boolean {
-  return /^claude-[a-z]+-5(?:$|[-.])/.test(model)
-}
-
-const CLAUDE_5_EFFORTS = ['low', 'medium', 'high'] as const
+// Claude 5系の判定とeffortの丸めはUIと共有するためaiModelsに置く（既存の参照先のため再エクスポート）
+export { isClaude5Model }
 
 /**
  * Claude 5系のproviderOptions。
  * budget_tokensは400になるため送らない。
  * - 推論モードOFF: effort=low（会話向けに最速）
  * - 推論モードON : adaptive thinking + 指定effort（非対応値はmediumに丸める）
+ *   Claude 5系はthinking.displayの既定がomitted（思考テキストが空）のため、
+ *   「思考プロセスを表示」で中身が出るようsummarizedを明示する
  */
 function buildClaude5Options(
   reasoningMode: boolean,
   reasoningEffort: string
 ): Record<string, unknown> {
   if (!reasoningMode) return { effort: 'low' }
-  const effort = (CLAUDE_5_EFFORTS as readonly string[]).includes(
-    reasoningEffort
-  )
-    ? reasoningEffort
-    : 'medium'
-  return { thinking: { type: 'adaptive' }, effort }
+  return {
+    thinking: { type: 'adaptive', display: 'summarized' },
+    effort: normalizeClaude5Effort(reasoningEffort),
+  }
 }

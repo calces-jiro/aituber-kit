@@ -992,6 +992,24 @@ export function isReasoningModel(
   return info?.reasoningEfforts !== undefined
 }
 
+/** Claude 5系(claude-fable-5 / claude-sonnet-5 / claude-sonnet-5-5 / claude-haiku-5-5 等)か */
+export function isClaude5Model(model: string): boolean {
+  return /^claude-[a-z]+-5(?:$|[-.])/.test(model)
+}
+
+/** Claude 5系で選べるeffort（budget_tokensの代わりに思考量を制御する） */
+const CLAUDE_5_REASONING_EFFORTS: ReasoningEffort[] = ['low', 'medium', 'high']
+
+/**
+ * Claude 5系に送るeffortへ丸める（非対応値はmedium）。
+ * API送信と設定画面の表示で同じ値になるよう、両方からこの関数を使う
+ */
+export function normalizeClaude5Effort(effort: string): ReasoningEffort {
+  return (CLAUDE_5_REASONING_EFFORTS as string[]).includes(effort)
+    ? (effort as ReasoningEffort)
+    : 'medium'
+}
+
 /**
  * モデルの推論effort選択肢を取得する
  * @param service AIサービス名
@@ -1004,6 +1022,11 @@ export function getReasoningEfforts(
   model: string,
   customModel?: boolean
 ): ReasoningEffort[] {
+  // カスタムモデル指定でもClaude 5系はAPI側でeffortを送るため、UIもeffort選択にそろえる
+  if (service === 'anthropic' && isClaude5Model(model)) {
+    return [...CLAUDE_5_REASONING_EFFORTS]
+  }
+
   if (customModel) {
     return serviceReasoningDefaults[service]?.efforts ?? []
   }
@@ -1029,6 +1052,9 @@ export function needsReasoningTokenBudget(
   model: string,
   customModel?: boolean
 ): boolean {
+  // Claude 5系はbudget_tokensが400になるため、カスタムモデル指定でもトークン予算は出さない
+  if (service === 'anthropic' && isClaude5Model(model)) return false
+
   if (customModel) {
     return serviceReasoningDefaults[service]?.tokenBudget ?? false
   }

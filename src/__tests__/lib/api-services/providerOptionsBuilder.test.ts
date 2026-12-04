@@ -215,7 +215,10 @@ describe('buildReasoningProviderOptions', () => {
         8192
       )
       expect(result).toEqual({
-        anthropic: { thinking: { type: 'adaptive' }, effort: 'high' },
+        anthropic: {
+          thinking: { type: 'adaptive', display: 'summarized' },
+          effort: 'high',
+        },
       })
     })
 
@@ -228,7 +231,10 @@ describe('buildReasoningProviderOptions', () => {
         8192
       )
       expect(result).toEqual({
-        anthropic: { thinking: { type: 'adaptive' }, effort: 'medium' },
+        anthropic: {
+          thinking: { type: 'adaptive', display: 'summarized' },
+          effort: 'medium',
+        },
       })
     })
 

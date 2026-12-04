@@ -17,6 +17,8 @@ import {
   isReasoningModel,
   isSearchGroundingModel,
   isTemperatureUnsupportedModel,
+  needsReasoningTokenBudget,
+  normalizeClaude5Effort,
   googleSearchGroundingModels,
   openAIRealtimeModels,
   openAIAudioModels,
@@ -367,6 +369,35 @@ describe('aiModels', () => {
       const b = getOpenAIRealtimeModels()
       expect(a).not.toBe(b)
       expect(a).toEqual(b)
+    })
+  })
+
+  describe('Claude 5系の推論設定（UIとAPIの一致）', () => {
+    it('カスタムモデル指定でもClaude 5系はeffort選択になりトークン予算を出さない', () => {
+      expect(getReasoningEfforts('anthropic', 'claude-sonnet-5', true)).toEqual(
+        ['low', 'medium', 'high']
+      )
+      expect(
+        needsReasoningTokenBudget('anthropic', 'claude-sonnet-5', true)
+      ).toBe(false)
+    })
+
+    it('カスタムモデル指定のClaude 4系は従来どおりトークン予算', () => {
+      expect(
+        getReasoningEfforts('anthropic', 'claude-sonnet-4-6', true)
+      ).toEqual([])
+      expect(
+        needsReasoningTokenBudget('anthropic', 'claude-sonnet-4-6', true)
+      ).toBe(true)
+    })
+
+    it.each([
+      ['low', 'low'],
+      ['high', 'high'],
+      ['xhigh', 'medium'],
+      ['minimal', 'medium'],
+    ])('normalizeClaude5Effort(%s) は %s', (input, expected) => {
+      expect(normalizeClaude5Effort(input)).toBe(expected)
     })
   })
 
