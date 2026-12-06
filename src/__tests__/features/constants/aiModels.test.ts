@@ -17,6 +17,8 @@ import {
   isReasoningModel,
   isSearchGroundingModel,
   isTemperatureUnsupportedModel,
+  needsReasoningTokenBudget,
+  normalizeClaude5Effort,
   googleSearchGroundingModels,
   openAIRealtimeModels,
   openAIAudioModels,
@@ -370,6 +372,35 @@ describe('aiModels', () => {
     })
   })
 
+  describe('Claude 5系の推論設定（UIとAPIの一致）', () => {
+    it('カスタムモデル指定でもClaude 5系はeffort選択になりトークン予算を出さない', () => {
+      expect(getReasoningEfforts('anthropic', 'claude-sonnet-5', true)).toEqual(
+        ['low', 'medium', 'high']
+      )
+      expect(
+        needsReasoningTokenBudget('anthropic', 'claude-sonnet-5', true)
+      ).toBe(false)
+    })
+
+    it('カスタムモデル指定のClaude 4系は従来どおりトークン予算', () => {
+      expect(
+        getReasoningEfforts('anthropic', 'claude-sonnet-4-6', true)
+      ).toEqual([])
+      expect(
+        needsReasoningTokenBudget('anthropic', 'claude-sonnet-4-6', true)
+      ).toBe(true)
+    })
+
+    it.each([
+      ['low', 'low'],
+      ['high', 'high'],
+      ['xhigh', 'medium'],
+      ['minimal', 'medium'],
+    ])('normalizeClaude5Effort(%s) は %s', (input, expected) => {
+      expect(normalizeClaude5Effort(input)).toBe(expected)
+    })
+  })
+
   describe('isTemperatureUnsupportedModel', () => {
     it('Claude 5系モデルはtemperature非対応と判定される', () => {
       expect(
@@ -378,6 +409,15 @@ describe('aiModels', () => {
       expect(isTemperatureUnsupportedModel('anthropic', 'claude-fable-5')).toBe(
         true
       )
+    })
+
+    it('Claude 5.5系(sonnet / haiku)もtemperature非対応と判定される', () => {
+      expect(
+        isTemperatureUnsupportedModel('anthropic', 'claude-sonnet-5-5')
+      ).toBe(true)
+      expect(
+        isTemperatureUnsupportedModel('anthropic', 'claude-haiku-5-5')
+      ).toBe(true)
     })
 
     it('従来のClaudeモデルはtemperature対応と判定される', () => {

@@ -5,6 +5,8 @@ import {
   isReasoningModel,
   getReasoningEfforts,
   needsReasoningTokenBudget,
+  isClaude5Model,
+  normalizeClaude5Effort,
 } from '@/features/constants/aiModels'
 
 export const useModelProviderState = () => {
@@ -84,6 +86,16 @@ export const useModelProviderState = () => {
     [selectAIService, selectAIModel, customModel]
   )
 
+  // Claude 5系は保存値が非対応（別モデルで選んだxhigh等）でもAPIはmediumに丸めて送る。
+  // セレクトが先頭のLowを表示して実際の送信値とずれないよう、表示も同じ値に丸める
+  const displayedReasoningEffort = useMemo(
+    () =>
+      selectAIService === 'anthropic' && isClaude5Model(selectAIModel)
+        ? normalizeClaude5Effort(reasoningEffort)
+        : reasoningEffort,
+    [selectAIService, selectAIModel, reasoningEffort]
+  )
+
   const showReasoningTokenBudget = useMemo(
     () =>
       needsReasoningTokenBudget(selectAIService, selectAIModel, customModel),
@@ -118,7 +130,7 @@ export const useModelProviderState = () => {
     temperature,
     maxTokens,
     reasoningMode,
-    reasoningEffort,
+    reasoningEffort: displayedReasoningEffort,
     reasoningTokenBudget,
     showThinkingText,
     multiModalAiDecisionPrompt,
